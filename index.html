@@ -320,6 +320,57 @@ button:focus-visible{outline-color:var(--torch)}
 .gate:disabled{opacity:.55}
 .regions-note{margin-top:10px}
 @media(prefers-reduced-motion:reduce){.greet>.hb svg,.gate.next{animation:none}}
+
+/* time chart */
+.tchart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;padding:6px 2px 0}
+.tcol{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tcol .tb{height:120px;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:2px solid var(--line)}
+.tcol .tb i{display:block;width:70%;max-width:40px;background:var(--jade);border-radius:8px 8px 0 0}
+.tcol.today .tb i{background:var(--torch)}
+.tcol .tv{font-size:13px;font-weight:700;min-height:1.2em;font-variant-numeric:tabular-nums}
+.tcol .td{font-size:12px;color:var(--muted)}.tcol.today .td{color:var(--ink);font-weight:700}
+/* adaptive banner */
+.adapt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--muted)}
+.adapt .mode{padding:2px 12px;border-radius:99px;font-weight:700;font-size:13px}
+.adapt .mode.help{background:light-dark(#e0efff,#163049);color:light-dark(#1d4f8a,#9cc8ff)}
+.adapt .mode.hard{background:light-dark(#fff1cf,#3a2c0c);color:light-dark(#8a5300,#ffc865)}
+/* compare two characters */
+.cmp{display:flex;gap:10px;margin:10px 0 4px;flex-wrap:wrap}
+.cmp>div{flex:0 1 150px;border:2px solid;border-radius:14px;padding:6px 8px 8px;text-align:center;display:grid;gap:2px;background:var(--bg);color:var(--ink);font-weight:400}
+.cmp .ok{border-color:var(--ok)}.cmp .bad{border-color:var(--red)}
+.cmp b{font-size:44px;font-weight:400;line-height:1.15}.cmp small{color:var(--muted);font-size:13px}
+.cmp .tag{font-size:12px;color:var(--muted)}
+.fb p{margin:6px 0;font-weight:400;color:var(--ink)}
+.sen.evi{background:light-dark(#ffe9a8,#5a4612);box-shadow:0 0 0 3px light-dark(#ffe9a8,#5a4612);border-radius:4px;transition:background .3s}
+.evi-b{margin:6px 0 0 8px}
+.report .skill>span:first-child{min-width:6.5em}
+.advice{text-align:left;margin:14px auto;max-width:560px;border:2px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--soft)}
+.advice ul{margin:6px 0 10px;padding-left:20px}
+/* review boxes */
+.srrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+@media(max-width:520px){.srrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.srrow>div{background:var(--soft);border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px;color:var(--muted)}
+.srrow b{display:block;font-size:26px;color:var(--ink);font-variant-numeric:tabular-nums}
+.revchars.sr span{position:relative;border-color:var(--line);height:62px;align-content:center}
+.revchars.sr span.due{border-color:var(--red)}
+.revchars .dots{display:block;font-style:normal;font-size:9px;letter-spacing:1px;color:var(--jade);font-family:sans-serif;line-height:1}
+/* report */
+.report section{margin:14px 0}.report h3{margin:0 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis>div{background:var(--soft);border-radius:12px;padding:10px;text-align:center;font-size:13px;color:var(--muted)}
+.kpis b{display:block;font-size:22px;color:var(--ink)}
+.misslist{display:flex;flex-wrap:wrap;gap:8px}
+.misslist span{display:grid;justify-items:center;border:2px solid var(--line);border-radius:10px;padding:4px 10px;min-width:56px}
+.misslist b{font-size:28px;font-weight:400}.misslist small{font-family:"Noto Sans SC",sans-serif;font-size:12px;color:var(--muted)}
+.meter.bad i{background:var(--red)}
+.tips li{margin:6px 0}
+@media print{
+ header,#warn,.noprint,.lvup,#confetti{display:none!important}
+ body{background:#fff;color:#000}
+ .report .card{box-shadow:none;border:1px solid #bbb;break-inside:avoid}
+ .report details{display:none}
+}
 </style>
 </head>
 <body>
@@ -330,6 +381,7 @@ button:focus-visible{outline-color:var(--torch)}
       <button class="chip" id="chipHome">首页</button>
       <button class="chip" id="chipHero">我的英雄</button>
       <button class="chip" id="chipReview">复习本 0</button>
+      <button class="chip" id="chipTime" title="今天在这个网站上学习的时间">今天 0 分钟</button>
       <button class="chip" id="chipProg">我的进度</button>
       <button class="chip sfx" id="chipSfx" aria-pressed="true" title="打开或关掉音效">音效</button>
     </div>
@@ -371,7 +423,7 @@ const BADGES=[['first','第一颗星'],['streak3','连续学习三天'],...LEVEL
 
 /* ================= state ================= */
 const KEY='ez-cl-v1';let canStore=true;
-const blank=()=>({v:1,name:'',stars:{},best:{},review:{},streak:{last:'',n:0},badges:[],log:[],hadReview:0,hero:{type:'',xp:0,won:[],up:{atk:0,hp:0,life:0}},story:{read:[],quiz:[],seen:0},set:{py:true,en:false,battle:true}});
+const blank=()=>({v:1,name:'',stars:{},best:{},review:{},streak:{last:'',n:0},badges:[],log:[],hadReview:0,hero:{type:'',xp:0,won:[],up:{atk:0,hp:0,life:0}},story:{read:[],quiz:[],seen:0},set:{py:true,en:false,battle:true},time:{},acc:[],err:{},miss:{},mastered:[]});
 let S;
 try{const o=JSON.parse(localStorage.getItem(KEY))||{};S={...blank(),...o};S.hero={...blank().hero,...(o.hero||{})};S.hero.up={atk:0,hp:0,life:0,...((o.hero||{}).up||{})};S.story={read:[],quiz:[],seen:0,...(o.story||{})};S.set={...blank().set,...(o.set||{})}}catch(e){canStore=false;S=blank()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){canStore=false;showWarn()}};
@@ -495,26 +547,24 @@ function checkBadges(){
   const n=Object.keys(S.review).length;S.hadReview=Math.max(S.hadReview,n);
   if(n===0&&S.hadReview>=3)add('clear');
 }
-function missed(c,lv,k){const o=S.review[c];S.review[c]={lv,k:o&&o.k==='w'?'w':k,n:0}}
-function hit(c){const r=S.review[c];if(r){r.n++;if(r.n>=2)delete S.review[c]}}
 function chips(){
-  $('#chipReview').textContent=`复习本 ${Object.keys(S.review).length}`;
+  {const d=dueRv().length;$('#chipReview').textContent=d?`复习本 · ${d} 个要复习`:`复习本 ${Object.keys(S.review).length}`}timeChip();
   $('#chipHero').textContent=S.hero.type?`${HEROES[S.hero.type].name} Lv${heroLv()}${upPoints()?' · 可升级':''}`:'我的英雄';
   const st=S.streak.last===today()||S.streak.last===yesterday()?S.streak.n:0;
   $('#hello').textContent=(S.name?`${S.name}，欢迎回来`:'小一至小六')+(st?` · 连续学习 ${st} 天`:' · 认读、写字、阅读');
 }
 $('#chipHome').onclick=()=>go('home');
 {const sb=$('#chipSfx');const upd=()=>{sb.setAttribute('aria-pressed',String(S.set.sfx!==false));sb.textContent=S.set.sfx!==false?'音效 开':'音效 关'};upd();sb.onclick=()=>{S.set.sfx=S.set.sfx===false;save();upd();if(S.set.sfx)sfx('ok')}}$('#chipProg').onclick=()=>go('progress');
-$('#chipReview').onclick=()=>startReview();$('#chipHero').onclick=()=>go('hero');
+$('#chipReview').onclick=()=>startReview();$('#chipTime').onclick=()=>go('progress');$('#chipHero').onclick=()=>go('hero');
 
 /* ================= recommendation ================= */
 function nextStep(){
-  const rv=Object.keys(S.review).length;
-  if(rv>=6)return{t:`复习本里有 ${rv} 个字`,d:'先把不熟的字练熟，再往前走。',btn:'开始复习',go:startReview};
+  const rv=dueRv().length;
+  if(rv>=6)return{t:`复习本里今天有 ${rv} 个字要复习`,d:'先把不熟的字练熟，再往前走。',btn:'开始复习',go:startReview};
   const last=[...S.log].reverse().find(l=>l.a&&l.a.includes('|')&&LEVELS.some(L=>L.id===l.a.split('|')[0]));const start=last?lvIdx(last.a.split('|')[0]):0;
   for(const L of LEVELS.slice(start)){if(!CONTENT[L.id])continue;
     for(const x of actList(L.id)){const s=S.stars[x.id];if((s||0)<2)return{lv:L.id,t:`${L.name} · ${x.label}`,d:s===undefined?(x.kind==='p'?`大王“${bossFor(x.lv,x.i).name}”在等你。`:x.kind==='g'?`“${gramMon(x.lv).name}”在语文应用里等你。`:x.kind==='c'?`“${collMon(x.lv).name}”在词语搭配里等你。`:`怪物“${monFor(x.lv,x.i).name}”在这一课。`):`上次 ${s} 颗星，再做一次争取两颗星以上。`,btn:'出发',go:()=>startAct(x)}}}
-  if(rv)return{t:`复习本里有 ${rv} 个字`,d:'把剩下的字复习完吧。',btn:'开始复习',go:startReview};
+  if(rv)return{t:`复习本里今天有 ${rv} 个字要复习`,d:'把今天要复习的字做完吧。',btn:'开始复习',go:startReview};
   return{t:'已开放的级别都拿到两颗星以上',d:'下一级制作中。你可以回去争取三颗星。',btn:null};
 }
 
@@ -537,6 +587,7 @@ function route(){
   if(h==='progress')return viewProgress();
   if(h==='hero')return viewHero();
   if(h==='psle')return viewPSLE();
+  if(h==='report')return viewReport();
   if(h==='story'&&EZ.story)return viewStory();
   if(h.startsWith('chapter-')&&EZ.story){const k=+h.slice(8)-1;if(EZ.story[k]&&totalStars()>=EZ.story[k].need)return viewChapter(k,true);history.replaceState(null,'','#story');return viewStory()}
   if(h.startsWith('level-')){const id=h.slice(6).toUpperCase();if(CONTENT[id])return viewLevel(id)}
@@ -765,7 +816,7 @@ function startPS(sid,prev){
     }
   }
   function finish(){
-    st.over=true;const pct=st.val.reduce((a,b)=>a+b,0)/N;record(id,pct);
+    st.val.forEach(v=>errAdd(dlg?'PSLE 完成对话':'PSLE 短文填充',v>=1));st.over=true;const pct=st.val.reduce((a,b)=>a+b,0)/N;record(id,pct);
     const show=()=>{const rw=endBattle(B,lv0,g0);
       $('#ps').innerHTML=passage();$('#panel').innerHTML='';
       $('#rw').innerHTML=`<div class="card sum" style="margin-top:14px;text-align:left"><h2 style="text-align:center">${esc(set.title)} · 完成</h2><div style="text-align:center">${starHtml(starsOf(pct))}<p style="font-size:20px;margin:6px 0">得分 ${Math.round(st.val.reduce((a,b)=>a+b,0)*10)/10} / ${N}</p>${rw}${storyNews()}${newBadge?`<div class="reward">新徽章：${badgeName(newBadge)}</div>`:''}</div>
@@ -784,7 +835,7 @@ const lastLevel=()=>{const l=[...S.log].reverse().find(x=>/^\d[AB]\|/.test(x.a))
 const dailyStreak=()=>{let n=0;const d=new Date();if(!(('DAY|'+today()) in S.best))d.setDate(d.getDate()-1);for(;;){const k='DAY|'+d.toLocaleDateString('en-CA');if(k in S.best){n++;d.setDate(d.getDate()-1)}else break}return n};
 function dailyItems(){
   const lv=lastLevel(),k=lvIdx(lv),C=CONTENT[lv],items=[];
-  const rv=shuffle(Object.entries(S.review));let w=0;
+  const rv=[...shuffle(dueRv()),...shuffle(Object.entries(S.review).filter(([,r])=>r.due>today()))];let w=0;
   rv.slice(0,3).forEach(([c,r])=>{if(r.k==='w'&&w<1&&CONTENT[r.lv]){w++;items.push({type:'write',lv:r.lv,ch:c})}else if(CONTENT[r.lv])items.push(pyItem(r.lv,c,''))});
   shuffle(C.fill).slice(0,2).forEach(f=>items.push({type:'fill',lv,ch:f.a,q:f.q,en:f.en,opts:shuffle(f.o)}));
   if(k>0){const P=CONTENT[LEVELS[k-1].id];const L=P.lessons[Math.random()*P.lessons.length|0];items.push(pyItem(LEVELS[k-1].id,[...L.read][Math.random()*L.read.length|0],L.read))}
@@ -863,7 +914,7 @@ function startListen(sid,prev){
     if($('#lsub')){let warned=false;$('#lsub').onclick=()=>{const left=st.pick.filter(x=>x==null).length;if(left&&!warned){warned=true;$('#lsm').textContent=`还有 ${left} 题没有选。再按一次就交卷。`;return}
       try{speechSynthesis.cancel()}catch(e){}
       const anim=[];set.qs.forEach((q,n)=>{if(st.lock[n])return;const ok=st.pick[n]!=null&&opts[n][st.pick[n]].ok;st.val[n]=ok?(st.scriptUsed?.5:1):0;anim.push(st.val[n])});
-      st.over=true;st.script=true;const pct=st.val.reduce((a,b)=>a+b,0)/N;record(id,pct);frame();
+      st.val.forEach(v=>errAdd('PSLE 听力理解',v>=1));st.over=true;st.script=true;const pct=st.val.reduce((a,b)=>a+b,0)/N;record(id,pct);frame();
       const show=()=>{const rw=endBattle(B,lv0,g0);const got=st.val.reduce((a,b)=>a+b,0);
         $('#rw').innerHTML=`<div class="card sum" style="margin-top:14px">${starHtml(starsOf(pct))}<p style="font-size:20px;margin:6px 0">得分 ${Math.round(got*10)/10} / ${N}</p>${rw}${storyNews()}${newBadge?`<div class="reward">新徽章：${badgeName(newBadge)}</div>`:''}
           ${st.scriptUsed?'<p class="note">这次看了文字，答对的题算半分。下次试试先只听。</p>':''}
@@ -983,6 +1034,181 @@ function levelUpFX(lv){
 new MutationObserver(()=>{app.querySelectorAll('.sum .stars:not([data-fx])').forEach(s=>{s.dataset.fx='1';s.classList.add('fxed');const e=s.querySelector('.e'),n=(s.textContent.match(/★/g)||[]).length-(e?e.textContent.length:0);
   if(n>=3){sfx('win');setTimeout(confetti,250)}else if(n>=1)sfx('ok')})}).observe(app,{childList:true,subtree:true});
 
+/* ================= time on site ================= */
+let lastAct=Date.now();
+['pointerdown','keydown','touchstart','wheel'].forEach(e=>addEventListener(e,()=>{lastAct=Date.now()},{passive:true}));
+const TICK=15;
+function tickTime(){
+  if(document.visibilityState!=='visible')return;
+  let speaking=false;try{speaking=speechSynthesis.speaking}catch(e){}
+  if(Date.now()-lastAct>180000&&!speaking)return;   /* stop counting after 3 minutes with no taps */
+  const d=today();S.time[d]=(S.time[d]||0)+TICK;
+  const ks=Object.keys(S.time).sort();if(ks.length>90)ks.slice(0,ks.length-90).forEach(k=>delete S.time[k]);
+  save();timeChip();
+}
+setInterval(tickTime,TICK*1000);
+const mins=s=>Math.round((s||0)/60);
+const fmtTime=s=>{const m=mins(s);return m<1?'不到 1 分钟':m<60?`${m} 分钟`:`${Math.floor(m/60)} 小时${m%60?` ${m%60} 分钟`:''}`};
+function timeChip(){const b=$('#chipTime');if(b)b.textContent=`今天 ${mins(S.time[today()])} 分钟`}
+const dayKey=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString('en-CA')};
+const WD=['日','一','二','三','四','五','六'];
+function timeCard(T){
+  T=T||{};const days=[...Array(7)].map((_,i)=>dayKey(6-i));const vals=days.map(d=>T[d]||0);
+  const max=Math.max(1200,...vals);const week=vals.reduce((a,b)=>a+b,0);const used=vals.filter(v=>v>=60).length;
+  const lab=(d,i)=>i===6?'今天':'周'+WD[new Date(d+'T12:00').getDay()];
+  return `<div class="tchart" role="img" aria-label="最近七天的学习时间：${days.map((d,i)=>`${lab(d,i)} ${mins(vals[i])} 分钟`).join('，')}">
+    ${days.map((d,i)=>`<div class="tcol${i===6?' today':''}"><span class="tv">${vals[i]>=60?mins(vals[i]):''}</span><div class="tb"><i style="height:${vals[i]?Math.max(3,vals[i]/max*100):0}%"></i></div><span class="td">${lab(d,i)}</span></div>`).join('')}</div>
+   <p class="note" style="margin-top:8px">今天 <b>${fmtTime(vals[6])}</b>　·　最近七天一共 <b>${fmtTime(week)}</b>，其中 ${used} 天有学习。柱子上的数字是分钟。只有在这个网站上做练习、阅读时才计时；三分钟没有动就会暂停。</p>`;
+}
+
+/* ================= 复习本: spaced repetition (today → 1 → 3 → 7 days) ================= */
+const SR=[0,1,3,7];
+const addDays=n=>dayKey(-n);
+for(const c in S.review){const r=S.review[c];if(!r.due){r.box=Math.min(r.n||0,SR.length-1);r.due=today()}}
+function missed(c,lv,k){const o=S.review[c];S.review[c]={lv,k:o&&o.k==='w'?'w':k,box:0,due:today()};S.miss[c]=(S.miss[c]||0)+1}
+function hit(c){const r=S.review[c];if(!r||r.due>today())return;r.box=(r.box||0)+1;
+  if(r.box>=SR.length){delete S.review[c];if(!S.mastered.includes(c))S.mastered.push(c)}else r.due=addDays(SR[r.box])}
+const dueRv=()=>Object.entries(S.review).filter(([,r])=>r.due<=today());
+function startReview(early){
+  stopWriter();
+  early=early===true;let rv=dueRv();if(!rv.length&&early)rv=Object.entries(S.review);
+  if(!rv.length){go('progress');return}
+  const items=shuffle(rv).slice(0,12).map(([c,r])=>r.k==='w'&&CONTENT[r.lv]?{type:'write',lv:r.lv,ch:c}:pyItem(CONTENT[r.lv]?r.lv:'1A',c,''));
+  run({title:early&&!dueRv().length?'复习本（提前练习）':'复习本',items,id:null,back:'progress',mon:{name:'复习怪',svg:monsterSVG(99,280,false)},monId:null});
+}
+
+/* ================= mistakes by question type (for the report) ================= */
+const TOPIC={py:'认读：看拼音选字',fill:'选字填空',write:'写字'};
+function errAdd(t,ok){const r=S.err[t]||[0,0];r[1]++;if(!ok)r[0]++;S.err[t]=r}
+function accAdd(ok){S.acc.push(ok?1:0);if(S.acc.length>40)S.acc=S.acc.slice(-40)}
+
+/* ================= adaptive difficulty inside a practice ================= */
+/* m = -1 提示模式 (one fewer option, pinyin shown, stroke hints sooner) · 0 普通 · 1 挑战模式 (no pinyin, sound-alike options) */
+function startMode(){const a=S.acc.slice(-20);if(a.length<8)return 0;const m=a.reduce((x,y)=>x+y,0)/a.length;return m<.5?-1:(m>=.9&&a.length>=15)?1:0}
+function adaptAfter(R,val){
+  const A=R.ad;if(val>=1){A.rr++;A.wr=0}else{A.wr++;A.rr=0}
+  if(A.m===-1&&A.rr>=3){A.m=0;A.rr=0;A.msg='连对 3 题！提示模式关掉了，回到普通模式。'}
+  else if(A.m===0&&A.rr>=4){A.m=1;A.rr=0;A.msg='连对 4 题！进入挑战模式：不显示拼音，选项更难。'}
+  else if(A.m===1&&val<1){A.m=0;A.wr=0;A.msg='挑战模式先停一下，回到普通模式。'}
+  else if(A.m===0&&A.wr>=2){A.m=-1;A.wr=0;A.msg='这两题有点难。接下来少一个选项，也会显示拼音，慢慢来。'}
+}
+function adBanner(R){const A=R.ad;const chip=A.m<0?'<span class="mode help">提示模式</span>':A.m>0?'<span class="mode hard">挑战模式</span>':'';
+  const h=chip||A.msg?`<div class="adapt" aria-live="polite">${chip}${A.msg?`<span>${esc(A.msg)}</span>`:''}</div>`:'';A.msg='';return h}
+function easierOpts(opts,right){if(opts.length<=2)return opts;const wrong=opts.filter(o=>o!==right);const drop=wrong[Math.random()*wrong.length|0];return opts.filter(o=>o!==drop)}
+const bareP=p=>String(p).normalize('NFD').replace(/[̀-ͯ]/g,'');
+function hardOpts(it){
+  const P=py(it.ch);if(!P)return null;const k=lvIdx(it.lv);
+  const pool=[...new Set(LEVELS.slice(0,k+1).filter(L=>CONTENT[L.id]).flatMap(L=>CONTENT[L.id].lessons.flatMap(l=>[...l.read])))].filter(c=>c!==it.ch&&py(c)&&py(c)!==P);
+  const fin=p=>bareP(p).replace(/^(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])/,'');
+  const same=shuffle(pool.filter(c=>bareP(py(c))===bareP(P))),rhyme=shuffle(pool.filter(c=>fin(py(c))===fin(P)&&bareP(py(c))!==bareP(P)));
+  const ds=[...new Set([...same,...rhyme])].slice(0,3);if(ds.length<2)return null;
+  return shuffle([it.ch,...ds]);
+}
+function nextAct(id){const lv=String(id).split('|')[0];if(!CONTENT[lv])return null;const a=actList(lv);const i=a.findIndex(x=>x.id===id);return i>=0?a[i+1]||null:null}
+function adviceBox(R,pct){
+  const out=[];const m=/^(\d[AB])\|(\d+)\|[rw]$/.exec(R.id||'');let btn='';
+  if(R.cnt[-1])out.push(`有 ${R.cnt[-1]} 题是在提示模式下完成的。`);
+  if(R.cnt[1])out.push(`你进入了挑战模式，做了 ${R.cnt[1]} 道更难的题！`);
+  if(pct<.5){out.push('建议：先看一看这一课的生字卡，再做一次。');if(m)btn=`<button id="advCards">看生字卡</button>`}
+  else if(pct<.9)out.push('建议：按“只做错的题”，把错的改正过来。');
+  else{const nx=R.id&&nextAct(R.id);out.push('这个练习你已经掌握了！'+(nx?`可以去下一个练习：${esc(nx.label)}。`:''));if(nx)btn=`<button class="pri" id="advNext">去下一个练习</button>`}
+  return {html:`<div class="advice"><b>下一步</b><ul>${out.map(x=>`<li>${x}</li>`).join('')}</ul>${btn?`<div class="row">${btn}</div>`:''}</div>`,
+    bind:()=>{if($('#advCards'))$('#advCards').onclick=()=>viewCards(m[1],+m[2]);const nx=R.id&&nextAct(R.id);if($('#advNext')&&nx)$('#advNext').onclick=()=>startAct(nx)}};
+}
+
+/* ================= feedback that explains the mistake ================= */
+const tn=p=>{const t=tone(p);return t?`第 ${t} 声`:'轻声'};
+function cmpChars(a,b){
+  if(!b||a===b)return '';const pa=py(a),pb=py(b);let why='';
+  if(pa&&pb){if(pa===pb)why='这两个字读音一样（同音字），要看意思来分。';else if(bareP(pa)===bareP(pb))why=`这两个字读音很像，只是声调不同：“${a}”是${tn(pa)}，“${b}”是${tn(pb)}。`}
+  if(!why)why='仔细看看两个字哪里不一样，再记住它们的读音和意思。';
+  return `<div class="cmp"><div class="ok"><span class="tag">正确</span><b class="kai">${a}</b><span>${esc(pa)}</span><small>${esc(en(a))}</small></div><div class="bad"><span class="tag">你选的</span><b class="kai">${b}</b><span>${esc(pb)}</span><small>${esc(en(b))}</small></div></div><p>${why}</p>`;
+}
+const MW={'辆':['车子，比如汽车、自行车','vehicles'],'条':['长长的东西，比如鱼、河、路、裤子','long, thin things'],'只':['动物，比如猫、鸟，或者成对的东西中的一个，比如一只手','animals, or one of a pair'],'棵':['树和草这类植物','trees and plants'],'朵':['花和云','flowers and clouds'],'本':['书和本子','books'],'双':['成对的东西，比如鞋子、筷子','pairs'],'件':['衣服和事情','clothes and matters'],'张':['平平的东西，比如纸、桌子、床、照片','flat things'],'篇':['文章和日记','essays and diary entries'],'块':['一块一块的东西，比如蛋糕、石头、手表','pieces and chunks'],'支':['细长的东西，比如笔','stick-like things such as pens'],'面':['有平面的东西，比如旗子、镜子','flat-faced things like flags and mirrors'],'颗':['小小的、圆圆的东西，比如星星、糖、牙齿','small round things'],'头':['大的动物，比如牛、猪、大象','large animals'],'把':['有把手的东西，比如伞、椅子、刀','things with a handle'],'场':['一次活动或天气，比如比赛、电影、大雨','events and spells of weather']};
+const PUNC={'？':['问号','用在问句的末尾'],'。':['句号','用在说完一句话的末尾'],'！':['感叹号','用在表示惊讶、高兴或赞叹的句子末尾'],'、':['顿号','用在并列的词语中间，比如“书、笔和尺子”'],'，':['逗号','用在句子中间停顿的地方'],'：':['冒号','用在说话或提示下文的前面，比如“他说：”']};
+const CONJ={'因为':'因为……所以……：说原因和结果（because … so）','所以':'因为……所以……：说原因和结果（because … so）','因此':'因此：表示结果（therefore）','虽然':'虽然……但是……：前后意思相反（although … but）','但是':'虽然……但是……：前后意思相反（although … but）','却':'却：前后意思相反（yet）','如果':'如果……就……：假设一种情况（if … then）','即使':'即使……也……：就算有这个情况，结果也不变（even if）','一边':'一边……一边……：两个动作同时做（while）','又':'又……又…… / 既……又……：同时有两种情况（both … and）','既':'既……又……：同时有两种情况（both … and）','也':'也：表示同样（also）','就':'只要……就…… / 一……就……：有了条件，就会有结果（then）','才':'只有……才……：一定要有这个条件（only then）','只有':'只有……才……：一定要有这个条件（only if）','只要':'只要……就……：有这个条件就够了（as long as）','一':'一……就……：动作马上接着发生（as soon as）','不但':'不但……而且……：后面比前面更进一步（not only … but also）','而且':'不但……而且……：后面比前面更进一步（not only … but also）','而是':'不是……而是……：否定前面，肯定后面（not … but）','不管':'不管……都……：在任何情况下结果都一样（no matter）','无论':'无论……都……：在任何情况下结果都一样（no matter）','越':'越……越……：一样东西跟着另一样变化（the more … the more）','很':'很：表示程度（very），不连接前后两部分','更':'更：表示比较（even more）','宁可':'宁可……也不……：两样之中选前一样（would rather）','不如':'与其……不如……：比较以后选后一样（better to）','还':'还：表示另外再加上（also）'};
+const WORDS={'惭愧':'做错了事，心里觉得不好意思（ashamed）','骄傲':'觉得自己很了不起（proud）','愉快':'快乐（happy）','比喻':'把一样东西说成像另一样东西，常用“像”（simile）','拟人':'把东西当成人来写，让它会说话、会笑（personification）','夸张':'故意把事情说得特别大或特别小（exaggeration）','简陋':'简单、东西很少（simple and crude）','简直':'差不多就是（practically）','简称':'短的名称（abbreviation）','认真':'做事仔细、不马虎（careful）','真正':'实在的，不是假的（real）','真心':'心里真的这样想（sincere）','谈笑风生':'有说有笑，很开心（chatting and laughing）','乱七八糟':'很乱（in a mess）','五颜六色':'颜色很多（colourful）','津津有味':'吃得或读得很有兴趣（with great relish）','考虑':'仔细想一想（consider）','考试':'测验（exam）','顾客':'来买东西的人（customer）','紧紧':'很紧，不放开（tightly）','悄悄':'声音很小，不让人知道（quietly）','渐渐':'慢慢地（gradually）','被':'表示受到别人的动作，比如“书被弟弟弄破了”（passive）','把':'表示主动处理一样东西，比如“弟弟把书弄破了”','和':'连接两个人或两样东西（and）'};
+function gramWhy(g,ch){
+  const T=g.topic;
+  if(g.t==='fix')return cmpChars(g.right,g.bad).replace('你选的','句子里写的');
+  if(g.t==='order')return '<p class="note">小提示：句子的次序一般是“谁 + 什么时候 / 在哪里 + 做什么”。</p>';
+  if(g.t!=='pick')return '';
+  const right=g.o[g.a];
+  const two=(tab,fmt)=>{const a=tab[right],b=tab[ch];return a?`<p>${fmt(right,a)}${b&&ch!==right?`<br>你选的${fmt(ch,b)}`:''}</p>`:''};
+  if(T==='量词')return two(MW,(w,[z,e])=>`“${w}”用来数${z}（${e}）。`);
+  if(T==='标点')return two(PUNC,(w,[n,z])=>`“${w}”是${n}，${z}。`);
+  if(T==='关联词')return two(CONJ,(w,z)=>`“${w}”　${z}。`);
+  if(WORDS[right])return two(WORDS,(w,z)=>`“${w}”：${z}。`);
+  if(T==='词语搭配'&&ch)return `<p>我们说“${esc(g.q.replace(/＿+/,right))}”（${esc(g.en)}），不说“${esc(g.q.replace(/＿+/,ch))}”。</p>`;
+  return '';
+}
+/* reading: point to the sentence that holds the answer */
+function evidenceIdx(p,q,miss){
+  const ss=sentences(p).map(normalise);
+  if(q.t==='open'){const gs=(miss!==''&&miss!=null?String(miss).split(',').map(Number):q.keys.map((_,k)=>k)).map(k=>q.keys[k]).filter(Boolean);
+    const hit=ss.map((s,i)=>gs.some(g=>g.some(k=>s.includes(normalise(k))))?i:-1).filter(i=>i>=0);if(hit.length)return hit.slice(0,3)}
+  const bg=t=>{const a=new Set();for(let i=0;i<t.length-1;i++)a.add(t.slice(i,i+2));return a};
+  const O=bg(normalise(q.t==='mc'?q.o[q.a]:'')),Q=bg(normalise(q.q));
+  let best=0,bi=-1;ss.forEach((s,i)=>{const B=bg(s);let n=0;O.forEach(x=>{if(B.has(x))n+=2});Q.forEach(x=>{if(B.has(x))n++});if(n>best){best=n;bi=i}});
+  return bi>=0?[bi]:[];
+}
+function showEvidence(p,q,miss,btn){
+  app.querySelectorAll('.sen.evi').forEach(x=>x.classList.remove('evi'));
+  const idx=evidenceIdx(p,q,miss);if(!idx.length){btn.textContent='再从头读一读短文';return}
+  idx.forEach(i=>{const s=app.querySelector(`.sen[data-s="${i}"]`);if(s)s.classList.add('evi')});
+  const f=app.querySelector(`.sen[data-s="${idx[0]}"]`);if(f)f.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});
+}
+
+/* ================= parent / teacher report ================= */
+function actName(id){
+  if(id==='review')return '复习本';if(id.startsWith('DAY|'))return '每日一练';
+  if(id.startsWith('PS|')){const s=psAll().find(x=>x.id===id);return s?`PSLE ${s.T.name} ${s.s.title||''}`.trim():'PSLE 备考'}
+  const lv=id.split('|')[0];if(CONTENT[lv]){const x=actList(lv).find(a=>a.id===id);return `${lvName(lv)} ${x?x.label:''}`}return id;
+}
+function withState(D,fn){const keep=S;S={...blank(),...D,hero:{...blank().hero,...(D.hero||{})},story:{read:[],quiz:[],seen:0,...(D.story||{})},set:{...blank().set,...(D.set||{})}};try{return fn()}finally{S=keep}}
+function reportHTML(teacher){
+  const st=skillStats();const SK={r:'认读',w:'写字',p:'阅读',g:'语文应用',e:'PSLE 备考'};
+  const pc=t=>t[2]?Math.round(t[0]/t[2]*100):null;
+  const tried=Object.entries(st).map(([k,t])=>[k,pc(t)]).filter(x=>x[1]!==null);
+  const strong=tried.filter(x=>x[1]>=80).map(x=>SK[x[0]]),weak=tried.filter(x=>x[1]<60).sort((a,b)=>a[1]-b[1]);
+  const wk=[...Array(7)].map((_,i)=>dayKey(i));const log7=S.log.filter(l=>wk.includes(l.d));
+  const avg=log7.length?Math.round(log7.reduce((a,l)=>a+l.s,0)/log7.length):null;
+  const time7=wk.reduce((a,d)=>a+(S.time[d]||0),0),days7=wk.filter(d=>(S.time[d]||0)>=60).length;
+  const due=dueRv().length,tot=Object.keys(S.review).length;
+  const topMiss=Object.entries(S.miss).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const errs=Object.entries(S.err).filter(([,r])=>r[1]>=5).map(([t,r])=>[t,r[0]/r[1],r]).sort((a,b)=>b[1]-a[1]);
+  const lvRows=LEVELS.filter(L=>CONTENT[L.id]&&actList(L.id).some(x=>x.id in S.best));
+  const tips=[];
+  if(due)tips.push(`每天先做复习本里要复习的字（今天有 ${due} 个）。复习本会在第 1、3、7 天把做错的字再拿出来。`);
+  if(weak.length){const w=weak[0][0];tips.push({r:'认读比较弱：多用“生字卡”，听读音、看拼音认字，再做认读练习。',w:'写字比较弱：每天写五六个生字，先按“看笔顺”，再自己写。',p:'阅读比较弱：读短文时先打开拼音；答错时按“在短文里找答案”，学会找关键句。',g:'语文应用比较弱：多做语文应用和词语搭配，答错时读一读下面的解释。',e:'PSLE 备考比较弱：先做“入门”程度，用“一步一步”模式和“找线索”。'}[w])}
+  if(errs.length&&errs[0][1]>=.4)tips.push(`最常错的题型是“${errs[0][0]}”（错了 ${errs[0][2][0]} / ${errs[0][2][1]} 题），可以多练这一类题。`);
+  if(days7<3)tips.push('最近七天只有 '+days7+' 天在学习。每天 15 到 20 分钟，比一次做很久更有效。');
+  if(!tips.length)tips.push('表现很稳定。可以继续往下一个级别前进，或者挑战 PSLE 备考。');
+  const meter=(n,v)=>`<div class="skill"><span>${n}</span><span class="meter"><i style="width:${v||0}%"></i></span><em>${v===null?'—':v+'%'}</em></div>`;
+  return `<div class="report">
+   <div class="row noprint" style="justify-content:space-between"><button class="ghost" id="back">← 返回</button><button class="pri" id="printB">打印 / 存成 PDF</button></div>
+   <h2 style="margin-bottom:2px">${esc(S.name||'学生')} 的华文学习报告</h2>
+   <p class="muted" style="margin-top:0">${new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'})} · 根据这台设备上的学习记录${teacher?'（老师用进度码查看）':''}</p>
+   <section class="card"><h3>学习时间</h3>${timeCard(S.time)}</section>
+   <section class="card"><h3>最近七天</h3>
+    <div class="kpis"><div><b>${log7.length}</b>个练习</div><div><b>${avg===null?'—':avg+'%'}</b>平均得分</div><div><b>${fmtTime(time7)}</b>学习时间</div><div><b>★${totalStars()}</b>一共拿到</div></div>
+    ${log7.length?`<details style="margin-top:10px"><summary>看看做了哪些练习</summary><table style="margin-top:8px"><tbody>${log7.slice(-15).reverse().map(l=>`<tr><td>${esc(l.d.slice(5))}</td><td>${esc(actName(l.a))}</td><td class="num">${l.s}%</td></tr>`).join('')}</tbody></table></details>`:''}</section>
+   <section class="card"><h3>各方面的表现</h3>${Object.keys(SK).map(k=>meter(SK[k],pc(st[k]))).join('')}
+    <p style="margin-bottom:0">${[strong.length?`做得好的：<b>${strong.join('、')}</b>。`:'',weak.length?`需要加强的：<b>${weak.map(x=>SK[x[0]]).join('、')}</b>。`:''].filter(Boolean).join('　')||'多做几个练习，这里会显示强项和弱项。'}</p>
+    ${lvRows.length?`<p class="note" style="margin-bottom:0">做过的级别：${lvRows.map(L=>`${L.name} ${Math.round(levelPct(L.id)*100)}%`).join('　')}</p>`:''}</section>
+   <section class="card"><h3>复习本和常错的字</h3>
+    <div class="srrow"><div><b>${due}</b>今天要复习</div><div><b>${tot}</b>还在复习本里</div><div><b>${S.mastered.length}</b>复习后已掌握</div></div>
+    ${topMiss.length?`<p class="muted" style="margin:12px 0 6px">最常错的字（错的次数）：</p><div class="misslist kai">${topMiss.map(([c,n])=>`<span><b>${c}</b><small>${esc(py(c))} · ${n}</small></span>`).join('')}</div>`:'<p class="muted">还没有做错的字。</p>'}</section>
+   ${errs.length?`<section class="card"><h3>各种题型的错误率</h3>${errs.slice(0,6).map(([t,r,a])=>`<div class="skill"><span style="min-width:9em">${esc(t)}</span><span class="meter bad"><i style="width:${Math.round(r*100)}%"></i></span><em>${a[0]}/${a[1]}</em></div>`).join('')}<p class="note" style="margin-bottom:0">只列出做过五题以上的题型。条越长，错得越多。</p></section>`:''}
+   <section class="card"><h3>下一步建议</h3><ul class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ul></section>
+  </div>`;
+}
+function viewReport(D){
+  const teacher=!!D;if(teacher)leaveHash();
+  app.innerHTML=teacher?withState(D,()=>reportHTML(true)):reportHTML(false);
+  $('#back').onclick=()=>go('progress');$('#printB').onclick=()=>window.print();
+}
+
 function viewHero(){
   const all=[];for(const L of LEVELS){if(!CONTENT[L.id])continue;CONTENT[L.id].lessons.forEach((l,i)=>all.push([`${L.id}|${i}`,monFor(L.id,i),`${L.name} ${l.n}`]));if(CONTENT[L.id].colloc&&CONTENT[L.id].colloc.length)all.push([`${L.id}|c`,collMon(L.id),`${L.name} 词语搭配`]);if(CONTENT[L.id].grammar&&CONTENT[L.id].grammar.length)all.push([`${L.id}|g`,gramMon(L.id),`${L.name} 语法练习`]);CONTENT[L.id].passages.forEach((p,i)=>all.push([`${L.id}|p${i}`,bossFor(L.id,i),`${L.name} 阅读${i+1}`]))}
   psAll().forEach(x=>all.push([x.id,psMon(x.s.id),`PSLE ${x.T.name}`]));
@@ -1007,11 +1233,13 @@ function viewHero(){
 }
 
 function viewProgress(){
-  const rv=Object.entries(S.review);const st=skillStats();
+  const rv=Object.entries(S.review);const st=skillStats();const due=dueRv().length,soon=rv.filter(([,r])=>r.due===addDays(1)).length,later=rv.length-due-soon;
   const pcs=Object.entries(st).map(([k,t])=>[k,t[2]?t[0]/t[2]:null]).filter(x=>x[1]!==null).sort((a,b)=>a[1]-b[1]);
   const weak=pcs.length>1?{r:'认读',w:'写字',p:'阅读',g:'语文应用',e:'PSLE 备考'}[pcs[0][0]]:null;
   app.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(S.name||'我')}的进度</h2><button class="ghost" id="back">← 返回</button></div>
    ${weak?`<p>最需要加强的是 <strong>${weak}</strong>。</p>`:'<p class="muted">多做几个练习，这里会告诉你哪一方面最需要加强。</p>'}
+   <div class="row" style="margin:6px 0 4px"><button class="pri" id="repBtn">家长 / 老师报告</button><span class="note">一页看完：学习时间、强项弱项、常错的字和下一步建议，可以打印。</span></div>
+   <h2 style="margin-top:24px">学习时间</h2>${timeCard(S.time)}
    <div class="scroll"><table><thead><tr><th>级别</th><th class="num">认读</th><th class="num">写字</th><th class="num">阅读</th><th class="num">语文应用</th><th class="num">星星</th></tr></thead><tbody>
    ${LEVELS.filter(L=>CONTENT[L.id]).map(L=>{const a=actList(L.id);const f=k=>{const xs=a.filter(x=>(x.kind===k||(k==='g'&&x.kind==='c'))&&x.id in S.best);return xs.length?Math.round(xs.reduce((s,x)=>s+S.best[x.id],0)/xs.length*100)+'%':'—'};const got=a.reduce((s,x)=>s+(S.stars[x.id]||0),0);
      return `<tr><td class="kai">${L.name}</td><td class="num">${f('r')}</td><td class="num">${f('w')}</td><td class="num">${f('p')}</td><td class="num">${f('g')}</td><td class="num">${got} / ${a.length*3}</td></tr>`}).join('')}
@@ -1019,7 +1247,10 @@ function viewProgress(){
    ${PS.length?`<h2 style="margin-top:28px">PSLE 备考</h2><div class="scroll"><table><thead><tr><th>程度</th><th class="num">短文填充</th><th class="num">完成对话</th><th class="num">听力理解</th><th class="num">星星</th></tr></thead><tbody>
    ${PS.map(T=>{const f=t=>{const xs=T.sets.filter(s=>s.type===t&&('PS|'+s.id) in S.best);return xs.length?Math.round(xs.reduce((a,s)=>a+S.best['PS|'+s.id],0)/xs.length*100)+'%':'—'};const got=T.sets.reduce((a,s)=>a+(S.stars['PS|'+s.id]||0),0);return `<tr><td>${T.name}</td><td class="num">${f('cloze')}</td><td class="num">${f('dialog')}</td><td class="num">${f('listen')}</td><td class="num">${got} / ${T.sets.length*3}</td></tr>`}).join('')}</tbody></table></div>`:''}
    <h2 style="margin-top:28px">复习本</h2>
-   ${rv.length?`<p class="muted">做错的字会放在这里。连续答对两次，就会自动拿掉。</p><div class="revchars kai" style="justify-content:flex-start">${rv.map(([c])=>`<span>${c}</span>`).join('')}</div><button class="pri" id="rvBtn">开始复习</button>`:'<p class="muted">复习本是空的。</p>'}
+   ${rv.length||S.mastered.length?`<p class="muted">做错的字会放进复习本，在当天、第 1 天、第 3 天和第 7 天再拿出来练。每一次都答对，就算掌握了，会从复习本拿掉。</p>
+   <div class="srrow"><div><b>${due}</b>今天要复习</div><div><b>${soon}</b>明天</div><div><b>${later}</b>以后</div><div><b>${S.mastered.length}</b>已经掌握</div></div>
+   ${rv.length?`<div class="revchars sr kai" style="justify-content:flex-start">${rv.map(([c,r])=>`<span class="${r.due<=today()?'due':''}" title="${r.due<=today()?'今天要复习':'下次复习：'+r.due}">${c}<i class="dots" aria-hidden="true">${'●'.repeat(r.box||0)}${'○'.repeat(SR.length-(r.box||0))}</i></span>`).join('')}</div><p class="note">红框的字今天要复习。下面的圆点是复习进度：四个都满了就掌握了。</p>`:''}
+   <div class="row">${due?`<button class="pri" id="rvBtn">开始复习（${due} 个）</button>`:rv.length?`<span class="note">今天没有要复习的字。</span><button id="rvEarly">提前练一练</button>`:''}</div>`:'<p class="muted">复习本是空的。</p>'}
    <h2 style="margin-top:28px">学习帮助</h2>
    <div class="card set"><label><input type="checkbox" id="sPy" ${S.set.py?'checked':''}> 题目和短文先显示汉语拼音</label>
     <label><input type="checkbox" id="sEn" ${S.set.en?'checked':''}> 显示英文翻译（短文、题目和写字）</label>
@@ -1029,15 +1260,16 @@ function viewProgress(){
    <h2 style="margin-top:28px">进度码</h2>
    <p class="muted">进度只保存在这台电脑或平板上。复制进度码，可以发给老师，或者在别的电脑上接着做。</p>
    <div class="row"><button class="pri" id="cp">复制进度码</button><span id="cpm" class="note"></span></div>
-   <details style="margin-top:14px"><summary>在这里贴上进度码</summary>
+   <details style="margin-top:14px"><summary>在这里贴上进度码（恢复进度，或者老师查看学生的报告）</summary>
     <textarea id="code" rows="3" style="margin-top:10px" placeholder="EZ1-……"></textarea>
-    <div class="row" style="margin-top:8px"><button id="rs">恢复进度</button><span id="rsm" class="note"></span></div></details>
+    <div class="row" style="margin-top:8px"><button id="rs">恢复进度</button><button id="vr">查看这个学生的报告</button><span id="rsm" class="note"></span></div></details>
    <details style="margin-top:14px"><summary>改名字</summary><div class="row" style="margin-top:10px"><input type="text" id="nm2" value="${esc(S.name)}" maxlength="20" style="flex:1"><button id="nmb">保存</button></div></details>`;
   $('#back').onclick=()=>go('home');
-  if(rv.length)$('#rvBtn').onclick=startReview;
+  if($('#rvBtn'))$('#rvBtn').onclick=()=>startReview();if($('#rvEarly'))$('#rvEarly').onclick=()=>startReview(true);$('#repBtn').onclick=()=>go('report');
   $('#sPy').onchange=e=>{S.set.py=e.target.checked;save()};$('#sEn').onchange=e=>{S.set.en=e.target.checked;save()};
   $('#cp').onclick=async()=>{const c=makeCode();try{await navigator.clipboard.writeText(c);$('#cpm').textContent='已复制。'}catch(e){$('#code').value=c;$('#code').closest('details').open=true;$('#cpm').textContent='请手动复制下面的进度码。'}};
   let armed=false;
+  $('#vr').onclick=()=>{const d=readCode($('#code').value);if(!d){$('#rsm').textContent='进度码不正确，请再检查。';return}viewReport(d)};
   $('#rs').onclick=()=>{const d=readCode($('#code').value);if(!d){$('#rsm').textContent='进度码不正确，请再检查。';return}
     if(!armed){armed=true;$('#rsm').textContent=`这是“${d.name||'无名'}”的进度，会换掉现在的进度。再按一次确定。`;return}
     S={...blank(),...d,hero:{...blank().hero,...(d.hero||{}),up:{atk:0,hp:0,life:0,...((d.hero||{}).up||{})}},set:{...blank().set,...(d.set||{})},story:{read:[],quiz:[],seen:0,...(d.story||{})}};save();chips();render()};
@@ -1123,12 +1355,6 @@ function startAct(x){
   const items=x.kind==='r'?readItems(x.lv,x.i):writeItems(x.lv,x.i);
   run({title:`${lvName(x.lv)} ${x.label}`,items,id:x.id,back:'level-'+x.lv.toLowerCase(),mon:monFor(x.lv,x.i),monId:`${x.lv}|${x.i}`});
 }
-function startReview(){
-  stopWriter();
-  const rv=Object.entries(S.review);if(!rv.length){go('progress');return}
-  const items=shuffle(rv).slice(0,12).map(([c,r])=>r.k==='w'?{type:'write',lv:r.lv,ch:c}:pyItem(r.lv,c,''));
-  run({title:'复习本',items,id:null,back:'progress',mon:{name:'复习怪',svg:monsterSVG(99,280,false)},monId:null});
-}
 function leaveHash(tag){tag=tag||'play';const cur=location.hash.slice(1);
   if(cur===tag){window.scrollTo(0,0);return}
   if(cur!=='play'&&!cur.startsWith('chapter-'))backTo=cur||'home';
@@ -1137,24 +1363,25 @@ function leaveHash(tag){tag=tag||'play';const cur=location.hash.slice(1);
 
 function run(R){
   leaveHash();
-  R.k=0;R.score=0;R.vals=[];R.base=R.base||0;R.total=R.total||R.items.length;R.wrong=[];R.wt=new Set();R.lv0=heroLv();R.g0=gearOwned();
+  R.k=0;R.score=0;R.vals=[];R.ad={m:startMode(),wr:0,rr:0,msg:''};R.cnt={'-1':0,0:0,1:0};R.base=R.base||0;R.total=R.total||R.items.length;R.wrong=[];R.wt=new Set();R.lv0=heroLv();R.g0=gearOwned();
   const B=makeBattle(R.mon,R.monId,R.items.length,false);
   app.innerHTML=`<div class="stage"><div class="topbar"><button class="ghost" id="quit">← 退出</button><span class="meter"><i id="pbar" style="width:0"></i></span><span class="note" id="pnum"></span></div>
    <p class="muted" style="margin:8px 0 0">${esc(R.title)}</p>${B?arenaHTML(B):''}<div id="qa"></div></div>`;
   if(B)drawBattle(B);
   $('#quit').onclick=()=>go(R.back);
   const next=()=>{stopWriter();R.k<R.items.length?show():finish()};
-  const done=(val,ch,lv,kind)=>{R.score+=val;R.vals[R.k]=val;if(val<1){if(!R.wrong.includes(ch))R.wrong.push(ch);missed(ch,lv,kind)}else hit(ch);save();battleTurn(B,val)};
-  const frame=inner=>{$('#pbar').style.width=R.k/R.items.length*100+'%';$('#pnum').textContent=`${R.k+1} / ${R.items.length}`;$('#qa').innerHTML=inner};
+  const done=(val,ch,lv,kind)=>{R.score+=val;R.vals[R.k]=val;if(val<1){if(!R.wrong.includes(ch))R.wrong.push(ch);missed(ch,lv,kind)}else hit(ch);const it0=R.items[R.k]||{};errAdd(TOPIC[it0.type]||'认读',val>=1);accAdd(val>=1);adaptAfter(R,val);save();battleTurn(B,val)};
+  const frame=inner=>{$('#pbar').style.width=R.k/R.items.length*100+'%';$('#pnum').textContent=`${R.k+1} / ${R.items.length}`;R.cnt[R.ad.m]++;$('#qa').innerHTML=adBanner(R)+inner};
   const nextBtn=()=>{const n=$('#nx');n.hidden=false;n.focus({preventScroll:true});n.onclick=next};
   function show(){
     const it=R.items[R.k];
     if(it.type==='write')return showWrite(it);
     if(it.type==='g')return showGrammar(it);
+    const M=R.ad.m;const opts=M<0?easierOpts(it.opts,it.ch):(M>0&&it.type==='py'?(hardOpts(it)||it.opts):it.opts);const showPy=M<0?true:M>0?false:S.set.py;
     const prompt=it.type==='py'
       ?`<div class="q">选出拼音是 <span class="big" style="color:var(--red)">${py(it.ch)}</span> 的字 ${sayBtn(it.ch)}</div>`
-      :`<div class="q kai">${S.set.py?rubyLine(it.q):esc(it.q).replace('＿','<span class="blank">　</span>')}</div><div class="row"><span class="muted">选出正确的字。</span>${sayBtn(it.q.replace('＿','，'),'听句子')}</div>`;
-    frame(`${prompt}<div class="opts" style="margin-top:12px">${it.opts.map(o=>`<button class="opt kai" data-o="${o}">${o}</button>`).join('')}</div>
+      :`<div class="q kai">${showPy?rubyLine(it.q):esc(it.q).replace('＿','<span class="blank">　</span>')}</div><div class="row"><span class="muted">选出正确的字。</span>${sayBtn(it.q.replace('＿','，'),'听句子')}</div>`;
+    frame(`${prompt}<div class="opts" style="margin-top:12px">${opts.map(o=>`<button class="opt kai" data-o="${o}">${o}</button>`).join('')}</div>
       <div class="row" style="margin-top:12px"><button id="hintB" class="say">英文提示</button></div><div id="hintT"></div>
       <div class="fb" id="fb" aria-live="polite"></div><div class="row"><button class="pri" id="nx" hidden>下一题</button></div>`);
     let hinted=false;
@@ -1163,16 +1390,16 @@ function run(R){
       app.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.o===it.ch)x.classList.add('ok')});$('#hintB').disabled=true;
       const ok=b.dataset.o===it.ch;if(!ok)b.classList.add('bad');
       const fb=$('#fb');fb.className='fb '+(ok?'ok':'bad');
-      fb.textContent=ok?(hinted?'答对了（用了提示，算半分）。':'答对了！'):`正确答案是“${it.ch}”（${py(it.ch)}，${en(it.ch)}）。已放进复习本。`;
+      fb.innerHTML=ok?(hinted?'答对了（用了提示，算半分）。':'答对了！'):(it.type==='py'?`拼音 ${esc(py(it.ch))} 是“${it.ch}”，不是“${esc(b.dataset.o)}”。`:`正确答案是“${it.ch}”：<span class="kai">${esc(it.q).replace('＿',`<u>${it.ch}</u>`)}</span>`)+cmpChars(it.ch,b.dataset.o)+'<p class="note">这个字已放进复习本。</p>';
       done(ok?(hinted?.5:1):0,it.ch,it.lv,'r');R.k++;nextBtn();
       if(ok&&it.type==='fill')say(it.q.replace('＿',it.ch));
     });
   }
   function showGrammar(it){
-    const g=it.g;const sent=t=>S.set.py?rubyLine(t):esc(t).replace(/＿/g,'<span class="blank">　</span>');
+    const g=it.g;const sent=t=>(R.ad.m<0||(S.set.py&&R.ad.m===0))?rubyLine(t):esc(t).replace(/＿/g,'<span class="blank">　</span>');
     const good=g.t==='pick'?g.q.replace(/＿+/,g.o[g.a]):g.t==='order'?g.ans[0]:g.t==='match'?g.L.map((l,i)=>l+g.R[i]).join('、'):g.s.replace(g.bad,g.right);
     let body='';
-    if(g.t==='pick')body=`<div class="q kai">${sent(g.q)}</div><p class="muted" style="margin:0">选出最适合的答案。</p><div class="opts" style="margin-top:12px">${it.opts.map(o=>`<button class="opt gopt kai" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    if(g.t==='pick')body=`<div class="q kai">${sent(g.q)}</div><p class="muted" style="margin:0">选出最适合的答案。</p><div class="opts" style="margin-top:12px">${(R.ad.m<0?easierOpts(it.opts,g.o[g.a]):it.opts).map(o=>`<button class="opt gopt kai" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
     else if(g.t==='order')body=`<p class="muted">按正确的次序点一点，组成一个完整的句子。点错了可以再点一下拿回来。</p><div class="ans kai" id="ans"></div><div class="pool kai" id="pool">${it.parts.map((p,i)=>`<button class="chipw" data-i="${i}">${esc(p)}</button>`).join('')}</div><div class="row" style="margin-top:12px"><button id="chk" class="pri" disabled>检查</button></div>`;
     else if(g.t==='match')body=`<p class="muted">把左边和右边能搭配的词语连起来：先点左边的词，再点右边的词。点错了，再点一下左边的词就能取消。</p>
       <div class="mgrid kai"><div class="mcol">${g.L.map((w,i)=>`<button class="mw" data-l="${i}">${esc(w)}</button>`).join('')}</div><div class="mcol">${it.R.map((w,i)=>`<button class="mw" data-r="${i}">${esc(w)}</button>`).join('')}</div></div>
@@ -1183,10 +1410,10 @@ function run(R){
       <div class="fb" id="fb" aria-live="polite"></div><div class="row"><button class="pri" id="nx" hidden>下一题</button></div>`);
     let hinted=false,over=false;
     $('#hintB').onclick=()=>{hinted=true;$('#hintB').disabled=true;$('#hintT').innerHTML=`<div class="hintbox">${esc(g.en)}<span class="note">　（用了提示，这题算半分）</span></div>`};
-    const end=(ok,part)=>{if(over)return;over=true;$('#hintB').disabled=true;const fb=$('#fb');fb.className='fb '+(ok?'ok':'bad');
-      fb.innerHTML=(ok?(hinted?'答对了（用了提示，算半分）。':'答对了！'):part!==undefined?`配对正确 ${Math.round(part*g.L.length)} / ${g.L.length}。`:(g.t==='fix'?`错字是“${esc(g.bad)}”，应该改成“${esc(g.right)}”。`:'还不对。'))+`<div class="muted" style="font-weight:400">${g.t==='match'?'参考答案':'正确的句子'}：<span class="kai">${esc(good)}</span></div>`;
-      const val=(part!==undefined?part:ok?1:0)*(hinted?.5:1);R.score+=val;R.vals[R.k]=val;if(val<1)R.wt.add(g.topic);save();battleTurn(B,val);R.k++;nextBtn();if(ok)say(good)};
-    if(g.t==='pick')app.querySelectorAll('.gopt').forEach(b=>b.onclick=()=>{const ok=b.dataset.o===g.o[g.a];app.querySelectorAll('.gopt').forEach(x=>{x.disabled=true;if(x.dataset.o===g.o[g.a])x.classList.add('ok')});if(!ok)b.classList.add('bad');end(ok)});
+    const end=(ok,part,ch)=>{if(over)return;over=true;$('#hintB').disabled=true;const fb=$('#fb');fb.className='fb '+(ok?'ok':'bad');
+      fb.innerHTML=(ok?(hinted?'答对了（用了提示，算半分）。':'答对了！'):part!==undefined?`配对正确 ${Math.round(part*g.L.length)} / ${g.L.length}。`:(g.t==='fix'?`错字是“${esc(g.bad)}”，应该改成“${esc(g.right)}”。`:'还不对。'))+`<div class="muted" style="font-weight:400">${g.t==='match'?'参考答案':'正确的句子'}：<span class="kai">${esc(good)}</span></div>`+(ok?'':`<div style="font-weight:400">${gramWhy(g,ch)}</div>`);
+      const val=(part!==undefined?part:ok?1:0)*(hinted?.5:1);R.score+=val;R.vals[R.k]=val;if(val<1)R.wt.add(g.topic);errAdd(g.topic||'语文应用',val>=1);accAdd(val>=1);adaptAfter(R,val);save();battleTurn(B,val);R.k++;nextBtn();if(ok)say(good)};
+    if(g.t==='pick')app.querySelectorAll('.gopt').forEach(b=>b.onclick=()=>{const ok=b.dataset.o===g.o[g.a];app.querySelectorAll('.gopt').forEach(x=>{x.disabled=true;if(x.dataset.o===g.o[g.a])x.classList.add('ok')});if(!ok)b.classList.add('bad');end(ok,undefined,b.dataset.o)});
     else if(g.t==='order'){const pick=[];const ans=$('#ans'),chk=$('#chk');
       const draw=()=>{ans.innerHTML=pick.map((i,k)=>`<button class="chipw" data-k="${k}">${esc(it.parts[i])}</button>`).join('')||'<span class="note">点下面的词语</span>';
         app.querySelectorAll('#pool .chipw').forEach(b=>b.disabled=over||pick.includes(+b.dataset.i));chk.disabled=over||pick.length!==it.parts.length;
@@ -1211,9 +1438,12 @@ function run(R){
      <div class="fb" id="fb" aria-live="polite" style="text-align:center">按正确的笔顺，一笔一笔写。</div>
      <div class="row" style="justify-content:center"><button id="hint">提示字形</button><button id="anim">看笔顺</button><button class="ghost" id="skip">不会写</button><button class="pri" id="nx" hidden>下一个</button></div>
      <p class="note" style="text-align:center">用了提示，这个字会放进复习本，下次再练。</p>`);
-    let mistakes=0,hinted=false,finished=false;const fb=$('#fb');
+    let mistakes=0,hinted=false,finished=false;const badS=new Set();const fb=$('#fb');
     const finishChar=(val,msg)=>{if(finished)return;finished=true;done(val,it.ch,it.lv,'w');R.k++;fb.className='fb '+(val>=1?'ok':'bad');fb.textContent=msg;
-      ['hint','anim','skip'].forEach(id=>$('#'+id).disabled=true);nextBtn()};
+      ['hint','anim','skip'].forEach(id=>$('#'+id).disabled=true);
+      if(val<1&&badS.size)fb.textContent+=` 要多注意第 ${[...badS].sort((a,b)=>a-b).join('、')} 笔。`;
+      if(val<1&&writer){const a=$('#anim');a.disabled=false;a.textContent='再看一次笔顺';a.onclick=()=>{try{writer.animateCharacter()}catch(e){}}}
+      nextBtn()};
     if(!window.HanziWriter){fb.className='fb bad';fb.textContent='写字工具没有加载成功，请检查网络后再试。';$('#hint').disabled=$('#anim').disabled=true;$('#skip').textContent='跳过';
       $('#skip').onclick=()=>{R.items.splice(R.k,1);R.items.length?(R.k<R.items.length?show():finish()):go(R.back)};return}
     const pad=$('#pad');const size=pad.clientWidth;
@@ -1222,8 +1452,8 @@ function run(R){
       strokeColor:col('--ink'),drawingColor:col('--ink'),outlineColor:col('--grid'),highlightColor:col('--red'),drawingWidth:Math.max(14,size/16),
       charDataLoader:(c,ok,err)=>{import(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${encodeURIComponent(c)}.json/+esm`).then(m=>ok(m.default)).catch(e=>{fb.className='fb bad';fb.textContent='这个字的笔画资料加载不到，请按“不会写”跳过。';err(e)})}});
     const w=writer;
-    const quiz=()=>w.quiz({leniency:1,showHintAfterMisses:3,
-      onMistake:()=>{mistakes++;fb.className='fb bad';fb.textContent=mistakes>=3?'这一笔不对。看看提示的位置再写。':'这一笔不对，再试试。'},
+    const quiz=()=>w.quiz({leniency:1,showHintAfterMisses:R.ad.m<0?1:3,
+      onMistake:d=>{mistakes++;if(d&&d.strokeNum!==undefined)badS.add(d.strokeNum+1);fb.className='fb bad';fb.textContent=mistakes>=3?'这一笔不对。看看提示的位置再写。':'这一笔不对，再试试。'},
       onCorrectStroke:d=>{fb.className='fb';fb.textContent=`第 ${d.strokeNum+1} 笔写对了。`},
       onComplete:()=>{const val=hinted?0:mistakes<=1?1:mistakes<=4?.5:0;
         finishChar(val,val===1?'写对了！':val===.5?`写完了，错了 ${mistakes} 次笔画。这个字放进复习本，下次再练。`:'写完了。这个字放进复习本，下次再练。')}});
@@ -1237,7 +1467,7 @@ function run(R){
     const badIdx=R.items.map((_,i)=>i).filter(i=>(R.vals[i]||0)<1);
     if(R.id)record(R.id,pct);else{S.log.push({d:today(),a:'review',s:Math.round(pct*100)});checkBadges();save();chips()}
     const rw=endBattle(B,R.lv0,R.g0);
-    const help=pct<.6&&(!S.set.py||!S.set.en);
+    const help=pct<.6&&(!S.set.py||!S.set.en);const adv=adviceBox(R,pct);
     app.innerHTML=`<div class="stage sum"><h2>${esc(R.title)} · 完成</h2>
      ${R.id?starHtml(st):''}<p style="font-size:20px">答对 ${Math.round(R.score*10)/10} / ${R.items.length}</p>
      ${R.redo?`<p class="muted">改正以后，这个练习的总分是 ${Math.round((R.base+R.score)*10)/10} / ${R.total}。</p>`:''}
@@ -1247,12 +1477,13 @@ function run(R){
      ${R.items[0]&&R.items[0].type==='g'?'':R.wrong.length?`<p class="muted">这些字放进了复习本：</p><div class="revchars kai">${R.wrong.map(c=>`<span>${c}</span>`).join('')}</div>`:'<p class="muted">全部答对，没有新的字要复习。</p>'}
      ${newBadge?`<p>新徽章：<span class="reward">${badgeName(newBadge)}</span></p>`:''}
      ${help?`<div class="card" style="text-align:left;margin:14px 0"><b>觉得有点难？</b> 可以打开拼音和英文帮助，再试一次。<div class="row" style="margin-top:8px"><button id="helpOn">打开帮助</button></div></div>`:''}
-     <div class="row" style="justify-content:center;margin-top:16px">${badIdx.length?`<button class="pri" id="redo">只做错的题（${badIdx.length}）</button>`:''}<button id="again">再做一次</button><button ${badIdx.length?'':'class="pri"'} id="ret">返回</button></div>
+     ${adv.html}<div class="row" style="justify-content:center;margin-top:16px">${badIdx.length?`<button class="pri" id="redo">只做错的题（${badIdx.length}）</button>`:''}<button id="again">再做一次</button><button ${badIdx.length?'':'class="pri"'} id="ret">返回</button></div>
      ${badIdx.length?'<p class="note">只做错的题：答对了可以把分数和星星赢回来。</p>':''}</div>`;
     newBadge=null;
     if(badIdx.length)$('#redo').onclick=()=>{const keep=R.items.reduce((a,_,i)=>a+(badIdx.includes(i)?0:(R.vals[i]||0)),0);
       run({title:R.title.replace(/ · 改正错题$/,'')+' · 改正错题',items:badIdx.map(i=>refreshItem(R.items[i])),id:R.id,back:R.back,mon:R.mon,monId:R.monId,base:R.base+keep,total:R.total,again:R.again,redo:true})};
     if(help)$('#helpOn').onclick=e=>{S.set.py=true;S.set.en=true;save();e.target.textContent='已打开';e.target.disabled=true};
+    adv.bind();
     $('#again').onclick=()=>{R.again?R.again():R.id&&CONTENT[R.id.split('|')[0]]?startAct(actList(R.id.split('|')[0]).find(x=>x.id===R.id)):startReview()};
     $('#ret').onclick=()=>go(R.back);
   }
@@ -1314,11 +1545,12 @@ function startReading(lv,i,prev){
     p.qs.forEach((q,j)=>{const box=app.querySelector(`.rq[data-j="${j}"] .res`);const v=String(fd.get('q'+j)||'');
       if(locked(j)){tot++;got++;vq[j]=1;ans[j]=prev.ans[j];return}ans[j]=v;
       if(q.t==='mc'||q.t==='tf'){tot++;const right=q.t==='mc'?String(q.a):(q.a?'1':'0');const ok=v===right;if(ok)got++;vals.push(ok?1:0);vq[j]=ok?1:0;
-        box.innerHTML=`<div class="mark ${ok?'ok':'bad'}">${ok?'✓ 答对了':'✗ 正确答案：'+esc(q.t==='mc'?q.o[q.a]:(q.a?'对':'错'))}</div>`}
+        errAdd(q.t==='mc'?'阅读：选择题':'阅读：判断对错',ok);box.innerHTML=`<div class="mark ${ok?'ok':'bad'}">${ok?'✓ 答对了':'✗ 正确答案：'+esc(q.t==='mc'?q.o[q.a]:(q.a?'对':'错'))}${ok?'':`<button type="button" class="say evi-b" data-j="${j}">在短文里找答案</button>`}</div>`}
       else if(q.t==='open'){tot++;const a=normalise(v);const hits=q.keys.map(g=>!!a&&g.some(k=>a.includes(k)));const sc=hits.filter(Boolean).length/q.keys.length;got+=sc;vals.push(sc);vq[j]=sc;
-        box.innerHTML=`<div class="mark ${sc===1?'ok':sc>0?'part':'bad'}">${q.pts.map((t,k)=>`${hits[k]?'✓':'✗'} ${esc(t)}`).join('　')}<div class="model">参考答案：${esc(q.model)}</div></div>`}
+        errAdd('阅读：回答问题',sc===1);box.innerHTML=`<div class="mark ${sc===1?'ok':sc>0?'part':'bad'}">${q.pts.map((t,k)=>`${hits[k]?'✓':'✗'} ${esc(t)}`).join('　')}<div class="model">参考答案：${esc(q.model)}</div>${sc<1?`<button type="button" class="say evi-b" data-j="${j}" data-miss="${hits.map((h,k)=>h?-1:k).filter(k=>k>=0).join(',')}">在短文里找答案</button>`:''}</div>`}
       else{box.innerHTML=`<div class="mark part">自己检查：和参考答案比一比，勾出你做到的。<div class="model">参考答案：${esc(q.model)}</div>${q.pts.map(t=>`<label class="o" style="margin-top:6px"><input type="checkbox"> ${esc(t)}</label>`).join('')}<div class="note">这一题不算分。</div></div>`}
     });
+    app.querySelectorAll('.evi-b').forEach(b=>b.onclick=()=>showEvidence(p,p.qs[+b.dataset.j],b.dataset.miss,b));
     e.target.querySelectorAll('input[type=radio],textarea').forEach(x=>x.disabled=true);
     const pct=tot?got/tot:0;record(id,pct);
     const sub=$('#sub');sub.disabled=true;
